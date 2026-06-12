@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lensgrep"
-version = "0.1.0"
+version = "0.1.1"
 description = "Grep for your photo library — find any person across thousands of photos, locally and privately. Built-in LoRA dataset builder."
 readme = "README.md"
 requires-python = ">=3.10"
