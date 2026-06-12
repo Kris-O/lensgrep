@@ -1,0 +1,105 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lensgrep"
+version = "0.1.0"
+description = "Grep for your photo library — find any person across thousands of photos, locally and privately. Built-in LoRA dataset builder."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    { name = "Krzysiek Ołdak", email = "krzysiek.oldak@gmail.com" },
+]
+keywords = [
+    "face-recognition",
+    "photo-library",
+    "lora",
+    "stable-diffusion",
+    "flux",
+    "cli",
+    "privacy",
+    "insightface",
+    "arcface",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "insightface>=0.7.3",
+    "onnxruntime>=1.17.0",
+    "opencv-python>=4.9.0",
+    "numpy>=1.26.0",
+    "pillow>=10.0.0",
+    "scikit-learn>=1.4.0",
+    "faiss-cpu>=1.8.0",
+    "tqdm>=4.66.0",
+    "platformdirs>=4.2.0",
+    "imagehash>=4.3.1",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "onnxruntime-gpu>=1.17.0",
+]
+caption = [
+    "transformers>=4.40.0",
+    "torch>=2.2.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.5.0",
+    "mypy>=1.10.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Kris-O/lensgrep"
+Repository = "https://github.com/Kris-O/lensgrep"
+Issues = "https://github.com/Kris-O/lensgrep/issues"
+Changelog = "https://github.com/Kris-O/lensgrep/blob/main/CHANGELOG.md"
+
+[project.scripts]
+lensgrep = "lensgrep.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lensgrep"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --cov=lensgrep --cov-report=term-missing"
