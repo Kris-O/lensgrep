@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+# Token-less PyPI publishing via OIDC trusted publishing.
+# Configure on PyPI:
+#   pypi.org -> Projects -> lensgrep -> Settings -> Publishing
+#   "Add a new pending publisher"
+#     owner:     Kris-O
+#     repository: lensgrep
+#     workflow:  release.yml
+#     environment: pypi
+jobs:
+  build-and-publish:
+    name: Build wheel + sdist and publish to PyPI
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/lensgrep/
+    permissions:
+      id-token: write   # OIDC token for PyPI trusted publishing
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install hatch
+        run: python -m pip install --upgrade pip hatch
+
+      - name: Build sdist + wheel
+        run: hatch build
+
+      - name: Verify built version matches tag
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION=$(python -c "import tomllib,pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag $TAG_VERSION does not match pyproject version $PKG_VERSION" >&2
+            exit 1
+          fi
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        # No `password:` — OIDC trusted publishing reads id-token automatically

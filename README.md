@@ -228,6 +228,25 @@ CPU works fine if you're willing to leave it running overnight once. GPU setup n
 
 If the project gains traction, the web UI is next. Open an issue if you want to push it forward.
 
+## Releasing (maintainer notes)
+
+Releases are token-less via PyPI [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) — GitHub Actions OIDC. No tokens live in CI secrets.
+
+To cut a new release:
+
+```bash
+# 1. Bump version in pyproject.toml and src/lensgrep/__init__.py
+# 2. Commit
+git commit -am "chore: bump to v0.2.0"
+git push
+
+# 3. Tag and push the tag — the release workflow handles the rest
+git tag -a v0.2.0 -m "v0.2.0 — feature summary"
+git push origin v0.2.0
+```
+
+GitHub Actions builds the wheel and sdist, verifies the tag matches `pyproject.toml`, and publishes to pypi.org via OIDC.
+
 ## Contributing
 
 PRs welcome. Project conventions:
