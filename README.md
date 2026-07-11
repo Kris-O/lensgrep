@@ -124,6 +124,7 @@ lensgrep stats
 | `scan <PATH>` | Recursively scan folders for faces. Incremental by default (skips unchanged files). |
 | `people` | List detected face clusters, with face counts. |
 | `name <CLUSTER> <NAME>` | Tag a cluster with a person's name. |
+| `refine <NAME>` | Untag faces that don't look like the person (anchor similarity). Dry-run by default; `--apply` to act. |
 | `find <NAME>` | List photos of a tagged person, ranked by face quality. |
 | `export <NAME> <DIR>` | Copy/symlink/hardlink all matching photos to a folder. |
 | `lora <NAME> <DIR>` | Build a Flux/SDXL LoRA training dataset. |

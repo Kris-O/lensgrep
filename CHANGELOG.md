@@ -4,6 +4,26 @@ All notable changes to lensgrep are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] — 2026-07-11
+
+### Added
+- **`lensgrep refine <person>`** — clean up a person's tag by removing faces
+  that don't actually look like them (age-bleed where one name spans child and
+  adult, or foreign faces that got clustered/tagged in by mistake). It picks the
+  highest-quality tagged face as an anchor, measures every tagged face's ArcFace
+  cosine similarity to it, and untags those below `--threshold` (default `0.55`).
+  Untagged faces return to the unassigned pool — they are never deleted.
+- Safety-by-default, matching `dupes`: with no `--apply` it prints a similarity
+  histogram and a keep/drop count and writes nothing. Only `--apply` mutates.
+
+### Internal
+- New pure `core.refine.plan_refine` planner (no DB/IO, 100% test coverage) plus
+  `Database.faces_for_person` / `Database.untag_faces` accessors.
+- Test hardening: `core/search.py` (FAISS `FaceIndex`) 0 → 100% and
+  `exporters/files.py` 0 → 85% coverage; suite grew 35 → 54 tests, ruff clean.
+- Verified end-to-end against a real InsightFace `buffalo_l` scan on current
+  `onnxruntime` (dry-run and `--apply`).
+
 ## [0.1.2] — 2026-06-12
 
 ### Changed
@@ -48,6 +68,7 @@ found and fixed (4 P1 data-loss risks, 11 P2 correctness, 2 P3 edge cases),
 each with a regression test. 33/33 tests green, ruff clean, CI on
 Ubuntu/Windows/macOS × Python 3.10/3.11/3.12.
 
+[0.2.0]: https://github.com/Kris-O/lensgrep/releases/tag/v0.2.0
 [0.1.2]: https://github.com/Kris-O/lensgrep/releases/tag/v0.1.2
 [0.1.1]: https://github.com/Kris-O/lensgrep/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Kris-O/lensgrep/releases/tag/v0.1.0
