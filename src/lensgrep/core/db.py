@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from .paths import db_path
+from .refine import RefineFace
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS images (
@@ -324,6 +325,39 @@ class Database:
 
     def assign_person_to_face(self, face_id: int, person_id: int) -> None:
         self.conn.execute("UPDATE faces SET person_id=? WHERE id=?", (person_id, face_id))
+
+    def faces_for_person(self, person_id: int) -> list[RefineFace]:
+        """Return tagged faces for a person with the inputs needed by `refine`."""
+        cur = self.conn.execute(
+            """SELECT id, embedding, det_score, sharpness, face_area
+               FROM faces
+               WHERE person_id = ?
+               ORDER BY id""",
+            (person_id,),
+        )
+        return [
+            RefineFace(
+                id=int(fid),
+                embedding=blob_to_embedding(blob),
+                det_score=float(det),
+                sharpness=float(sharp),
+                face_area=float(area),
+            )
+            for fid, blob, det, sharp, area in cur
+        ]
+
+    def untag_faces(self, face_ids: Iterable[int]) -> int:
+        """Clear person_id on the given faces and return the number of rows changed."""
+        ids = [int(face_id) for face_id in face_ids]
+        if not ids:
+            return 0
+
+        updated = 0
+        with self.tx():
+            for face_id in ids:
+                cur = self.conn.execute("UPDATE faces SET person_id=NULL WHERE id=?", (face_id,))
+                updated += cur.rowcount
+        return updated
 
     # ---------- persons ----------
 

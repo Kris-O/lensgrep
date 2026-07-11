@@ -16,6 +16,7 @@ from .core.cluster import cluster_all
 from .core.db import Database
 from .core.embedder import Embedder
 from .core.paths import data_dir, db_path
+from .core.refine import RefineResult, SimilarityBin, plan_refine
 from .core.scanner import Scanner
 
 # Force UTF-8 stdout/stderr — Windows legacy code pages (cp1250 etc.) choke on
@@ -39,6 +40,28 @@ def _version_cb(value: bool) -> None:
     if value:
         console.print(f"lensgrep {__version__}")
         raise typer.Exit()
+
+
+def _render_similarity_histogram(histogram: list[SimilarityBin]) -> Table:
+    table = Table(title="Similarity to anchor", show_lines=False)
+    table.add_column("bin", style="cyan")
+    table.add_column("count", justify="right")
+    table.add_column("bar", style="green")
+
+    max_count = max((bucket.count for bucket in histogram), default=0)
+    for bucket in histogram:
+        width = 0 if max_count == 0 else max(1, round((bucket.count / max_count) * 24))
+        bar = "#" * width if bucket.count else ""
+        table.add_row(bucket.label, str(bucket.count), bar)
+    return table
+
+
+def _print_refine_plan(person_name: str, threshold: float, result: RefineResult) -> None:
+    console.print(
+        f"[cyan]anchor[/] face_id={result.anchor_face_id}  threshold={threshold:.2f}  "
+        f"person={person_name}"
+    )
+    console.print(_render_similarity_histogram(result.histogram))
 
 
 @app.callback()
@@ -166,6 +189,44 @@ def find(
             table.add_row(str(i), p, f"{d:.2f}", f"{s:.0f}")
         console.print(table)
 
+    db.close()
+
+
+@app.command()
+def refine(
+    person_name: Annotated[str, typer.Argument(help="Person name to refine.")],
+    threshold: Annotated[
+        float, typer.Option(help="Drop tagged faces below this anchor similarity.")
+    ] = 0.55,
+    apply: Annotated[
+        bool, typer.Option("--apply", help="Actually untag the dropped faces.")
+    ] = False,
+) -> None:
+    """Untag faces that do not look like the named person."""
+    db = Database()
+    person = db.get_person(person_name)
+    if person is None:
+        db.close()
+        console.print(f"[red]error[/] no such person: {person_name}")
+        raise typer.Exit(1)
+
+    faces = db.faces_for_person(person.id)
+    if not faces:
+        db.close()
+        console.print(f"[red]error[/] no tagged faces for person: {person_name}")
+        raise typer.Exit(1)
+
+    result = plan_refine(faces, threshold=threshold)
+    _print_refine_plan(person.name, threshold, result)
+
+    if not apply:
+        console.print(f"[yellow]would keep {result.kept}, drop {result.dropped} face(s).[/]")
+        console.print("\n[dim]Read-only listing. Re-run with [bold]--apply[/bold] to act.[/]")
+        db.close()
+        return
+
+    updated = db.untag_faces(result.dropped_face_ids)
+    console.print(f"[green]ok[/] kept {result.kept}, dropped {updated} face(s)")
     db.close()
 
 
