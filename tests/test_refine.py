@@ -116,8 +116,20 @@ def _seed_refine_fixture(db: Database, tmp_path) -> tuple[int, dict[str, int]]:
 
 def test_plan_refine_drops_only_clear_outliers_and_picks_best_quality_anchor():
     faces = [
-        RefineFace(id=1, embedding=_vec((0, 1.0), (1, 0.02)), det_score=0.98, sharpness=520.0, face_area=0.09),
-        RefineFace(id=2, embedding=_vec((0, 1.0), (1, 0.04)), det_score=0.92, sharpness=350.0, face_area=0.07),
+        RefineFace(
+            id=1,
+            embedding=_vec((0, 1.0), (1, 0.02)),
+            det_score=0.98,
+            sharpness=520.0,
+            face_area=0.09,
+        ),
+        RefineFace(
+            id=2,
+            embedding=_vec((0, 1.0), (1, 0.04)),
+            det_score=0.92,
+            sharpness=350.0,
+            face_area=0.07,
+        ),
         RefineFace(
             id=3,
             embedding=_vec((1, 1.0)),
